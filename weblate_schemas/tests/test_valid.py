@@ -129,9 +129,23 @@ def test_memory_without_optional() -> None:
     )
 
 
-def test_userdata() -> None:
-    """Test user data schema being valid."""
-    validate_schema(
+def _assert_saved_search_limit(data: JSONData, schema: str) -> None:
+    validate_schema(data, schema)
+    searches = [
+        {"name": f"Search {index}", "query": "has:comment", "description": ""}
+        for index in range(51)
+    ]
+    for count in (0, 50):
+        validate_schema({**data, "saved_searches": searches[:count]}, schema)
+    with pytest.raises(ValidationError) as error:
+        validate_schema({**data, "saved_searches": searches}, schema)
+    assert error.value.validator == "maxItems"
+    assert list(error.value.path) == ["saved_searches"]
+
+
+def test_userdata_saved_search_limit() -> None:
+    """Validate user data and enforce its saved search limit."""
+    _assert_saved_search_limit(
         {
             "basic": {
                 "username": "nijel",
@@ -182,13 +196,6 @@ def test_userdata() -> None:
                     "user_agent": "PC / Linux / Firefox 70.0",
                     "timestamp": "2019-11-18T18:58:30.845Z",
                     "activity": "login",
-                },
-            ],
-            "saved_searches": [
-                {
-                    "name": "Comments",
-                    "query": "has:comment",
-                    "description": "",
                 },
             ],
         },
@@ -316,6 +323,11 @@ def test_backup_rejects_invalid_branch_discovery(
     base_backup["project"][field] = value
     with pytest.raises(ValidationError):
         validate_schema(base_backup, "weblate-backup.schema.json")
+
+
+def test_backup_saved_search_limit(base_backup: JSONData) -> None:
+    """Enforce the project backup saved search limit."""
+    _assert_saved_search_limit(base_backup, "weblate-backup.schema.json")
 
 
 def test_backup(base_backup: JSONData) -> None:

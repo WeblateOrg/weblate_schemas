@@ -1,6 +1,11 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+* Schema validation now rejects user data exports and project backups containing more than 50 saved searches.
+
 2026.14
 -------
 
