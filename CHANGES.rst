@@ -1,9 +1,10 @@
 Changelog
 =========
 
-Unreleased
-----------
+2026.15
+-------
 
+* Added support for the glossary term review setting and pending source-term proposals in component backups.
 * Schema validation now rejects user data exports and project backups containing more than 50 saved searches.
 
 2026.14
