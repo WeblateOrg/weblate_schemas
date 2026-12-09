@@ -583,9 +583,10 @@ def test_backup_unicode_url() -> None:
     )
 
 
-def test_component() -> None:
-    """Test component schema being valid."""
-    data: JSONData = {
+@pytest.fixture
+def component_backup() -> JSONData:
+    """Return a component backup without optional glossary review fields."""
+    return {
         "component": {
             "name": "Demo",
             "slug": "demo",
@@ -710,6 +711,11 @@ def test_component() -> None:
             }
         ],
     }
+
+
+def test_component(component_backup: JSONData) -> None:
+    """Validate a legacy component backup and supported optional settings."""
+    data = component_backup
     component: JSONData = data["component"]
     validate_schema(
         data,
@@ -829,6 +835,107 @@ def test_component() -> None:
         data,
         "weblate-component.schema.json",
     )
+
+
+@pytest.fixture
+def glossary_review_backup(component_backup: JSONData) -> JSONData:
+    """Return a component backup with proposals with and without translations."""
+    component_backup["component"].update(is_glossary=True, glossary_term_review=True)
+    component_backup["glossary_term_proposals"] = [
+        {
+            "source": "Dock",
+            "context": "Hardware",
+            "explanation": "Connects a device to peripherals.",
+            "target": "Dockingstation",
+            "translation_language": "de",
+            "another_meaning": True,
+            "user": "translator",
+            "timestamp": "2026-12-09T09:00:00+00:00",
+        },
+        {
+            "source": "Workspace",
+            "context": "",
+            "explanation": "",
+            "target": "",
+            "translation_language": None,
+            "another_meaning": False,
+            "user": None,
+            "timestamp": "2026-12-09T10:00:00Z",
+        },
+    ]
+    return component_backup
+
+
+@pytest.mark.parametrize("review_enabled", [True, False])
+def test_component_backup_accepts_glossary_review(
+    glossary_review_backup: JSONData, *, review_enabled: bool
+) -> None:
+    """Accept populated proposals with either review setting."""
+    glossary_review_backup["component"]["glossary_term_review"] = review_enabled
+    validate_schema(glossary_review_backup, "weblate-component.schema.json")
+
+
+@pytest.mark.parametrize("value", [None, 1, "true"])
+def test_component_backup_rejects_non_boolean_glossary_review(
+    component_backup: JSONData, value: object
+) -> None:
+    """Reject values other than a JSON boolean for the review setting."""
+    component_backup["component"]["glossary_term_review"] = value
+    with pytest.raises(ValidationError) as error:
+        validate_schema(component_backup, "weblate-component.schema.json")
+    assert list(error.value.path) == ["component", "glossary_term_review"]
+    assert error.value.validator == "type"
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "source",
+        "context",
+        "explanation",
+        "target",
+        "translation_language",
+        "another_meaning",
+        "user",
+        "timestamp",
+    ],
+)
+def test_glossary_proposal_requires_field(
+    glossary_review_backup: JSONData, field: str
+) -> None:
+    """Reject proposals missing any required field."""
+    del glossary_review_backup["glossary_term_proposals"][0][field]
+    with pytest.raises(
+        ValidationError, match=rf"'{field}' is a required property"
+    ) as error:
+        validate_schema(glossary_review_backup, "weblate-component.schema.json")
+    assert list(error.value.path) == ["glossary_term_proposals", 0]
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "validator"),
+    [
+        ("source", 42, "type"),
+        ("source", "", "minLength"),
+        ("context", None, "type"),
+        ("explanation", [], "type"),
+        ("target", False, "type"),
+        ("translation_language", 42, "type"),
+        ("another_meaning", "false", "type"),
+        ("user", 42, "type"),
+        ("timestamp", None, "type"),
+        ("timestamp", "2026-12-09", "format"),
+    ],
+)
+def test_glossary_proposal_rejects_invalid_field(
+    glossary_review_backup: JSONData, field: str, value: object, validator: str
+) -> None:
+    """Reject malformed proposal values at the affected field."""
+    glossary_review_backup["glossary_term_proposals"][0][field] = value
+    with pytest.raises(ValidationError) as error:
+        validate_schema(glossary_review_backup, "weblate-component.schema.json")
+    assert list(error.value.path) == ["glossary_term_proposals", 0, field]
+    assert error.value.validator == validator
 
 
 @pytest.mark.parametrize("field", ["local_revision", "remote_revision"])
