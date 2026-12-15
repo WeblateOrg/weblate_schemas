@@ -1147,3 +1147,14 @@ def test_weblate_invalid_body() -> None:
 def test_weblate_body_with_context() -> None:
     """Test Weblate Messaging schema to validate body with a context field."""
     validate_schema(body_with_context, "weblate-messaging.schema.json")
+
+
+def test_component_backup_source_issue(component_backup: JSONData) -> None:
+    """Verify that source issue markers in backup comments are boolean."""
+    comment = component_backup["units"][0]["comments"][0]
+    for value in (True, False):
+        comment["is_source_issue"] = value
+        validate_schema(component_backup, "weblate-component.schema.json")
+    comment["is_source_issue"] = "yes"
+    with pytest.raises(ValidationError):
+        validate_schema(component_backup, "weblate-component.schema.json")
