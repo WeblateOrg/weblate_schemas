@@ -1,6 +1,11 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+* Preserve source issue reports in component backup comments.
+
 2026.15
 -------
 

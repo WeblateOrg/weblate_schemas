@@ -690,6 +690,10 @@
                     "2019-11-18T18:53:54.862Z"
                   ]
                 },
+                "is_source_issue": {
+                  "type": "boolean",
+                  "default": false
+                },
                 "resolved": {
                   "type": "boolean"
                 }
