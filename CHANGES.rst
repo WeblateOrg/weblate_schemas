@@ -4,7 +4,7 @@ Changelog
 Unreleased
 ----------
 
-* Preserve source issue reports in component backup comments.
+* Support an optional classification for comments in component backups.
 
 2026.15
 -------

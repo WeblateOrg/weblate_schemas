@@ -1149,12 +1149,13 @@ def test_weblate_body_with_context() -> None:
     validate_schema(body_with_context, "weblate-messaging.schema.json")
 
 
-def test_component_backup_source_issue(component_backup: JSONData) -> None:
-    """Verify that source issue markers in backup comments are boolean."""
+def test_component_backup_comment_classification(component_backup: JSONData) -> None:
+    """Allow new classification names without changing the backup schema."""
     comment = component_backup["units"][0]["comments"][0]
-    for value in (True, False):
-        comment["is_source_issue"] = value
+    for value in ("general", "source_issue", "future_kind"):
+        comment["classification"] = value
         validate_schema(component_backup, "weblate-component.schema.json")
-    comment["is_source_issue"] = "yes"
-    with pytest.raises(ValidationError):
-        validate_schema(component_backup, "weblate-component.schema.json")
+    for invalid in (True, "", "x" * 33):
+        comment["classification"] = invalid
+        with pytest.raises(ValidationError):
+            validate_schema(component_backup, "weblate-component.schema.json")
