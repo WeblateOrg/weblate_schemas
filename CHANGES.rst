@@ -1,10 +1,10 @@
 Changelog
 =========
 
-Unreleased
-----------
+2026.16
+-------
 
-* Support an optional classification for comments in component backups.
+* Added an optional ``classification`` field to comments in component backups to distinguish source issues from general comments.
 
 2026.15
 -------
